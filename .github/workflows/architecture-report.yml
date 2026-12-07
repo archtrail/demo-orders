@@ -1,0 +1,21 @@
+# Attaches the architecture audit report to every release: each change to each diagram
+# since the previous release, with pull requests, approvals and decisions. Created by
+# `archtrail init`.
+name: Architecture report
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write # upload the report to the release
+  pull-requests: read # approvals
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: archtrail/action/report@v0

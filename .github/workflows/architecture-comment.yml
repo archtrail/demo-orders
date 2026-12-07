@@ -1,0 +1,26 @@
+# Posts the result of "Architecture diff" as one comment on the pull request. Runs with
+# write access, so it never runs code from the pull request. Created by `archtrail init`.
+name: Architecture comment
+
+on:
+  workflow_run:
+    workflows: [Architecture diff]
+    types: [completed]
+
+permissions:
+  actions: read # download the diff artifact
+  contents: write # preview images on the archtrail-previews branch
+  pull-requests: write # the comment
+
+concurrency:
+  group: archtrail-comment-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    steps:
+      # The default branch: its CODEOWNERS and config name owners and link tickets.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: archtrail/action/comment@v0

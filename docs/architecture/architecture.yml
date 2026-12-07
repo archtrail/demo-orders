@@ -1,0 +1,5 @@
+owner: orders-team
+domain: commerce
+system:
+  name: Order Service
+  description: Takes orders, charges them and publishes order events

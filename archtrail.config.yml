@@ -1,0 +1,13 @@
+# archtrail settings: https://github.com/archtrail/archtrail/tree/main/packages/cli#configuration
+source: docs/architecture
+out: _site
+title: "Order Service"
+decisions: docs/adr
+
+# Every diagram names its owner.
+metadata:
+  required: [owner]
+
+# Code that must not change without its diagrams: archtrail diff --strict.
+strict:
+  - code: services/**

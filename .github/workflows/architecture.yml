@@ -1,0 +1,71 @@
+# Validates architecture diagrams on every pull request and publishes them to
+# GitHub Pages on every push to main. Created by `archtrail init`.
+name: Architecture
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history, for each diagram's revisions
+
+      # Rendered diagrams, so unchanged ones are not rendered again on the next run.
+      - uses: actions/cache@v6
+        with:
+          path: .archtrail-cache
+          key: archtrail-${{ hashFiles('docs/architecture/**') }}
+          restore-keys: archtrail-
+
+      - name: Validate diagrams
+        uses: docker://ghcr.io/archtrail/archtrail:0
+        with:
+          args: validate --format github
+
+      - name: Build site
+        uses: docker://ghcr.io/archtrail/archtrail:0
+        with:
+          args: build
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+      # Tells the architecture hub to gather this repository now, not at its next nightly
+      # build. Set the variable ARCHTRAIL_HUB to the hub repository (owner/name) and the
+      # secret ARCHTRAIL_HUB_DISPATCH_TOKEN to a token allowed to dispatch to it.
+      - name: Update the architecture hub
+        if: vars.ARCHTRAIL_HUB != ''
+        env:
+          GH_TOKEN: ${{ secrets.ARCHTRAIL_HUB_DISPATCH_TOKEN }}
+          HUB: ${{ vars.ARCHTRAIL_HUB }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh api "repos/$HUB/dispatches" -f event_type=archtrail-published -f "client_payload[repository]=$REPOSITORY"

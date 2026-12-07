@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "archtrail": {
+      "command": "archtrail",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}
